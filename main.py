@@ -18,6 +18,7 @@ import statistics as st
 
 ELIGIBLE_MAX = 25000
 TARGET = 100000
+SHRINK_K = 3.0  # trajectory-feature shrinkage constant (see game_features)
 
 
 def _fit(xs, ys):
@@ -63,8 +64,14 @@ def game_features(g, drift, pct_last3):
     slope, resid, tstat = _fit(xs, ys)
     half = max(2, len(nz) // 2)
     slope_recent, _, _ = _fit(xs[-half:], ys[-half:])
-    slope = _clip(slope, -0.3, 0.5)
-    slope_recent = _clip(slope_recent, -0.3, 0.5)
+    # Reliability shrinkage: a slope fitted on a handful of active days is
+    # mostly noise, so trajectory estimates are pulled toward neutral by
+    # n/(n+K). A 3-day-old launch's "decline" then counts for little,
+    # while a 14-day trend keeps ~82% of its weight. (LOSO-validated.)
+    shrink = len(nz) / (len(nz) + SHRINK_K)
+    slope = _clip(slope * shrink, -0.3, 0.5)
+    slope_recent = _clip(slope_recent * shrink, -0.3, 0.5)
+    tstat = tstat * shrink
     last3 = st.mean(d[-3:])
     last7 = st.mean(d[-7:])
     prev7 = st.mean(d[-14:-7]) if n >= 14 else st.mean(d[:max(1, n - 7)])
@@ -199,7 +206,11 @@ def rank_snapshot(games):
     elif drift >= 0.95:
         k = 7
     else:
-        k = 6
+        # Quiet weeks hold only 2-4 breakouts; the DCG denominator grows
+        # with the pick count, so extra speculative picks mostly dilute
+        # the score. Concentrating on the top 3 scored better in
+        # leave-one-snapshot-out validation than 6 picks.
+        k = 3
     return [gid for _, gid in scored[:k]]
 
 

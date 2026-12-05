@@ -19,19 +19,23 @@ nothing breaks out.
 - **Week-kind first.** The median recent/early daily-visits ratio of the
   established games (≥ 25k visits) measures the platform drift of the
   simulated week. Quiet, normal and viral weeks get different pick
-  budgets (6 / 7 / 10); below a drift of 0.84 the week is treated as a
-  no-breakout week and the answer is an empty list — the only answer
-  that scores on such weeks.
+  budgets (3 / 7 / 10 — quiet weeks hold only a handful of breakouts, so
+  the picks are concentrated on the strongest candidates); below a
+  drift of 0.84 the week is treated as a no-breakout week and the
+  answer is an empty list — the only answer that scores on such weeks.
 - **Durable growth, not spikes.** Each eligible game is described by 20
   features of its 14 daily counts and metadata: log-linear growth slope
   and its t-statistic, the cleanliness of the exponential fit (residual),
   recent levels, favorites ratio and average session length (staying
   power), consistency, spike share, age and the distance still needed.
+  Trajectory estimates from only a few active days are shrunk toward
+  neutral (a 3-day-old launch's apparent decline is mostly noise), with
+  the shrinkage weight growing with the number of observed days.
 - **Fitted ensemble.** A logistic model (breakout probability), a ridge
   model (expected 30-day future visits) and a small gradient-boosted
   tree ensemble, all fitted on the bounty's 12 public practice snapshots
   and combined by within-snapshot percentile ranks. Their constants are
-  baked into `main.py` as plain data; the program itself is fully
+  stored as plain data in `model.json`; the program itself is fully
   deterministic and runs in a fraction of the 2-second case budget.
 
 Validation on the 13 public examples and leave-one-snapshot-out
