@@ -34,9 +34,39 @@ nothing breaks out.
 - **Fitted ensemble.** A logistic model (breakout probability), a ridge
   model (expected 30-day future visits) and a small gradient-boosted
   tree ensemble, all fitted on the bounty's 12 public practice snapshots
-  and combined by within-snapshot percentile ranks. Their constants are
-  stored as plain data in `model.json`; the program itself is fully
+  and blended through their within-snapshot percentile ranks with
+  weights 0.25 (logistic), 0.25 (ridge) and 0.50 (GBM). Their constants
+  are stored as plain data in `model.json`; the program itself is fully
   deterministic and runs in a fraction of the 2-second case budget.
+
+## What changed in version 2
+
+Two lessons from the first version's misses, both chosen by
+leave-one-snapshot-out cross-validation rather than by fitting the
+public examples directly:
+
+- **Slope reliability shrinkage, made explicit.** The log-linear slope,
+  its recent-window variant, its t-statistic and the consistency term
+  are all scaled by `n_active / (n_active + 3)`, where `n_active` is
+  the number of days with any visits. A slope read off three observed
+  days is mostly noise — a young launch that dips on days two and three
+  is not necessarily fading — yet version 1 took such slopes at face
+  value, and the resulting penalty buried exactly the young games that
+  ramped up after the snapshot. Shrinking by observed-days reliability
+  keeps the trajectory signal where it is earned and mutes it where it
+  is guessed.
+- **Shorter quiet-week lists: 6 picks down to 3.** A quiet week holds
+  only two to four true breakouts, so every extra pick is usually a
+  non-breakout that pushes real ones down the list and inflates the
+  DCG denominator the score is divided by. Concentrating the quiet
+  budget on the three strongest candidates scored better on every
+  quiet practice week under cross-validation; normal (7) and viral
+  (10) budgets were left unchanged because those weeks hold enough
+  breakouts to fill them.
+
+The model constants in `model.json` were refitted with these changes
+in place; the input/output contract, the drift gate and the feature
+set are unchanged from version 1.
 
 Validation on the 13 public examples and leave-one-snapshot-out
 cross-validation numbers are recorded in the repository history of this
